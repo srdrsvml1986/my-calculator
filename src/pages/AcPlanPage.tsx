@@ -1,6 +1,6 @@
 // src/pages/AcPlanPage.tsx
 import { useEffect, useMemo, useRef, useState } from "react";
-import { clearSettings, loadSettings, saveSettings, type PlanInputs, type PlanSettings } from "../lib/localDb";
+import { loadSettings, saveSettings, type PlanInputs, type PlanSettings } from "../lib/localDb";
 import "./AcPlanPage.css";
 
 import {
@@ -89,13 +89,6 @@ export default function AcPlanPage() {
     }
   }
 
-  function onReset() {
-    setState(defaultAppState());
-    clearSettings().catch(() => {});
-    setStatus("Varsayılanlara dönüldü.");
-    setTimeout(() => setStatus(""), 2000);
-  }
-
   // Hesaplama
   const res = useMemo(() => calcPlan(plan), [plan]);
   const amort = useMemo(() => computeAmort(plan, res), [plan, res]);
@@ -123,9 +116,6 @@ export default function AcPlanPage() {
             </button>
             <button className="btn ghost" onClick={onImportClick} title="JSON dosyasından içe al">
               JSON İçe Aktar
-            </button>
-            <button className="btn" onClick={onReset} title="Varsayılan değerlere dön">
-              Varsayılanlar
             </button>
           </div>
         </div>

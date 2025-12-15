@@ -1,73 +1,168 @@
-# React + TypeScript + Vite
+# 🌡️ Klima İş Planı Hesaplayıcı
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Modern ve kullanıcı dostu bir finansal planlama aracı. Klima bakım işletmeleri için gelir-gider projeksiyonları, amortisman hesaplamaları ve iş planlaması yapmanızı sağlar.
 
-Currently, two official plugins are available:
+## ✨ Özellikler
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+### 📊 İş Türü Yönetimi
+- **6 Farklı İş Kategorisi**
+  - Split Klima (İç Ünite)
+  - Split Klima (İç+Dış Ünite)
+  - Salon Tipi (İç Ünite)
+  - Salon Tipi (İç+Dış Ünite)
+  - Tavan Tipi (İç Ünite)
+  - Tavan Tipi (İç+Dış Ünite)
+- Yıl bazında iş türü dağılımı ayarlama
+- Mevsimsellik faktörü ile aylık iş dağılımı
 
-## React Compiler
+### 💰 Finansal Hesaplamalar
+- **Gelir Tablosu**: İş türlerine göre detaylı gelir analizi
+- **Maliyet Tablosu**: Değişken ve sabit gider takibi
+- **Gelir-Gider-Kâr Tablosu**: Özet finansal durum
+- Enflasyon ve büyüme oranları ile projeksiyon
+- TL formatında profesyonel para gösterimi
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 🔧 Maliyet Yönetimi
+- **Değişken Maliyetler**
+  - Kimyasal maliyetler (iç/iç+dış ayrımı)
+  - PPE (Kişisel Koruyucu Ekipman)
+  - Yakıt/Ulaşım (sabit)
+- **Sabit Maliyetler**
+  - Pazarlama
+  - İletişim
+  - Sigorta
+  - Ekipman bakımı
 
-## Expanding the ESLint configuration
+### 📈 Amortisman & Geri Ödeme
+- Başlangıç yatırım hesaplama
+- Basit geri ödeme süresi
+- İş başı katkı analizi
+- Break-even noktası
+- Doğrusal amortisman
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### 🛠️ Ekipman Yönetimi
+- Detaylı başlangıç ekipman listesi
+- Kategori bazlı ekipman takibi
+- Satın alma linkleri
+- Yıl bazında ek ekipman planlaması
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### 💾 Veri Yönetimi
+- IndexedDB ile yerel veri saklama
+- JSON export/import
+- Tarayıcı kapatılsa bile veriler korunur
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 🚀 Kurulum
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Gereksinimler
+- Node.js 18+ 
+- npm veya yarn
+
+### Adımlar
+
+1. **Projeyi klonlayın**
+```bash
+git clone <repo-url>
+cd my-calculator
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+2. **Bağımlılıkları yükleyin**
+```bash
+npm install
 ```
+
+3. **Geliştirme sunucusunu başlatın**
+```bash
+npm run dev
+```
+
+4. **Tarayıcıda açın**
+```
+http://localhost:5173
+```
+
+## 📦 Komutlar
+
+| Komut | Açıklama |
+|-------|----------|
+| `npm run dev` | Geliştirme sunucusunu başlatır |
+| `npm run build` | Production build oluşturur |
+| `npm run preview` | Build'i önizler |
+| `npm run lint` | ESLint kontrolü yapar |
+
+## 🏗️ Teknoloji Stack
+
+- **Framework**: React 19.2
+- **Dil**: TypeScript 5.9
+- **Build Tool**: Vite (Rolldown)
+- **Router**: React Router DOM 7.10
+- **Veritabanı**: IndexedDB (tarayıcı içi)
+- **Stil**: Vanilla CSS (CSS Variables)
+
+## 📁 Proje Yapısı
+
+```
+my-calculator/
+├── src/
+│   ├── lib/
+│   │   └── localDb.ts          # IndexedDB yönetimi
+│   ├── pages/
+│   │   ├── AcPlanPage.tsx      # Ana sayfa
+│   │   ├── AcPlanPage.css      # Stil dosyası
+│   │   └── acplan/
+│   │       ├── calc.ts         # Hesaplama mantığı
+│   │       ├── utils.ts        # Yardımcı fonksiyonlar
+│   │       └── components/     # UI bileşenleri
+│   │           ├── InputsPanel.tsx
+│   │           ├── Tables.tsx
+│   │           ├── AmortPanel.tsx
+│   │           ├── JobDistributionEditor.tsx
+│   │           └── StartupKitTable.tsx
+│   ├── App.tsx                 # Router yapılandırması
+│   └── main.tsx                # Giriş noktası
+└── package.json
+```
+
+## 🎨 Özellik Detayları
+
+### İş Dağılımı
+Her yıl için 6 iş türünün yüzdesel dağılımını ayarlayabilirsiniz. Toplam %100 olmalıdır.
+
+### Mevsimsellik
+12 aylık mevsimsellik katsayıları ile yıl içindeki iş yoğunluğunu modelleyebilirsiniz.
+
+### Enflasyon
+- Fiyat artış oranı (gelirler için)
+- Değişken maliyet artış oranı
+- Sabit maliyet artış oranı
+
+### Para Formatı
+Tüm parasal değerler Türk Lirası formatında gösterilir:
+- Binlik ayırıcı: `.`
+- Para birimi: `₺`
+- Örnek: `₺18.000`
+
+## 🔒 Veri Güvenliği
+
+- Tüm veriler tarayıcınızda yerel olarak saklanır
+- Hiçbir veri sunucuya gönderilmez
+- IndexedDB kullanılarak güvenli depolama
+
+## 🤝 Katkıda Bulunma
+
+1. Fork yapın
+2. Feature branch oluşturun (`git checkout -b feature/amazing-feature`)
+3. Commit yapın (`git commit -m 'feat: Add amazing feature'`)
+4. Push edin (`git push origin feature/amazing-feature`)
+5. Pull Request açın
+
+## 📝 Lisans
+
+Bu proje özel kullanım içindir.
+
+## 📧 İletişim
+
+Sorularınız için issue açabilirsiniz.
+
+---
+
+**Not**: Bu hesaplayıcı nakit akış mantığıyla tahmini projeksiyon üretir; resmi vergi/ruhsat yükümlülüklerini kapsamaz.
