@@ -1,8 +1,8 @@
 // src/pages/acplan/components/StartupKitTable.tsx
-import React from "react";
 import type { PlanInputs, StartupItem } from "../../../lib/localDb";
 import { Info, Th } from "./common";
 import { computeStartupKitTotal, defaultStartupItems, uid } from "../calc";
+import { formatCurrency } from "../utils";
 
 export function StartupKitTable(props: {
   plan: PlanInputs;
@@ -48,7 +48,7 @@ export function StartupKitTable(props: {
       <div className="kpi-bar">
         <div className="kpi">
           <div className="kpi-label">Liste Toplamı (dahil)</div>
-          <div className="kpi-value">{total.toFixed(0)} TL</div>
+          <div className="kpi-value">{formatCurrency(total)}</div>
         </div>
         <div className="kpi">
           <div className="kpi-label">Ekipman yatırım kaynağı</div>
@@ -111,7 +111,7 @@ export function StartupKitTable(props: {
                       </a>
                     ) : null}
                   </td>
-                  <td className="td-num">{rowTotal.toFixed(0)} TL</td>
+                  <td className="td-num">{formatCurrency(rowTotal)}</td>
                   <td className="td-center">
                     <button className="btn danger small" onClick={() => removeRow(it.id)}>
                       Sil
@@ -127,7 +127,7 @@ export function StartupKitTable(props: {
               <td colSpan={6} className="td-num-strong">
                 TOPLAM
               </td>
-              <td className="td-num-strong">{total.toFixed(0)} TL</td>
+              <td className="td-num-strong">{formatCurrency(total)}</td>
               <td className="td-num-strong"></td>
             </tr>
           </tfoot>

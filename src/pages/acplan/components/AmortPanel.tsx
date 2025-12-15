@@ -1,7 +1,7 @@
 // src/pages/acplan/components/AmortPanel.tsx
-import React from "react";
 import { Info } from "./common";
 import type { Amort } from "../calc";
+import { formatCurrency } from "../utils";
 
 export function AmortPanel(props: { amort: Amort }) {
   const a = props.amort;
@@ -15,11 +15,11 @@ export function AmortPanel(props: { amort: Amort }) {
       <div className="kpi-bar">
         <div className="kpi">
           <div className="kpi-label">Başlangıç outlay</div>
-          <div className="kpi-value">{a.initialOutlay.toFixed(0)} TL</div>
+          <div className="kpi-value">{formatCurrency(a.initialOutlay)}</div>
         </div>
         <div className="kpi">
           <div className="kpi-label">Aylık işletme kârı (Yıl-1)</div>
-          <div className="kpi-value">{a.monthlyOperatingProfit.toFixed(0)} TL</div>
+          <div className="kpi-value">{formatCurrency(a.monthlyOperatingProfit)}</div>
         </div>
         <div className="kpi">
           <div className="kpi-label">Basit geri ödeme</div>
@@ -27,7 +27,7 @@ export function AmortPanel(props: { amort: Amort }) {
         </div>
         <div className="kpi">
           <div className="kpi-label">İş başı katkı (Yıl-1)</div>
-          <div className="kpi-value">{a.contributionPerJob.toFixed(0)} TL</div>
+          <div className="kpi-value">{formatCurrency(a.contributionPerJob)}</div>
         </div>
         <div className="kpi">
           <div className="kpi-label">Gerekli iş adedi</div>
@@ -39,7 +39,7 @@ export function AmortPanel(props: { amort: Amort }) {
         </div>
         <div className="kpi">
           <div className="kpi-label">Doğrusal amortisman</div>
-          <div className="kpi-value">{a.annualStraightDep.toFixed(0)} TL / yıl</div>
+          <div className="kpi-value">{formatCurrency(a.annualStraightDep)} / yıl</div>
         </div>
       </div>
     </section>

@@ -11,6 +11,16 @@ export type StartupItem = {
   include: boolean;
 };
 
+export type JobTypeDistribution = {
+  // Her iş türünün yüzdesi (toplamı 1.0 olmalı)
+  splitInner: number;         // Split Klima İç
+  splitInnerOuter: number;    // Split Klima İç+Dış
+  salonInner: number;         // Salon Tipi İç
+  salonInnerOuter: number;    // Salon Tipi İç+Dış
+  ceilingInner: number;       // Tavan İç
+  ceilingInnerOuter: number;  // Tavan İç+Dış
+};
+
 export type PlanInputs = {
   // Genel
   years: number;
@@ -28,20 +38,25 @@ export type PlanInputs = {
   variableCostGrowthPctAnnual: number;
   fixedCostGrowthPctAnnual: number;
 
-  // Fiyatlar
-  priceNormal: number;
-  priceBig: number;
+  // İş türü dağılımı (yıl bazında)
+  jobDistributionByYear: JobTypeDistribution[];
 
-  // Büyük iş oranı (0..1) - yıl bazında
-  bigShareByYear: number[];
+  // Fiyatlar - 6 farklı iş türü
+  priceSplitInner: number;
+  priceSplitInnerOuter: number;
+  priceSalonInner: number;
+  priceSalonInnerOuter: number;
+  priceCeilingInner: number;
+  priceCeilingInnerOuter: number;
 
   // İş başı değişken giderler
-  chemNormal: number;
-  chemBig: number;
-  ppeNormal: number; // PPE = Kişisel Koruyucu Ekipman
-  ppeBig: number;
-  fuelNormal: number;
-  fuelBig: number;
+  chemInner: number;      // Kimyasal (tüm iç ünite işleri için)
+  chemInnerOuter: number; // Kimyasal (tüm iç+dış ünite işleri için)
+
+  ppeInner: number;       // PPE (tüm iç ünite işleri için)
+  ppeInnerOuter: number;  // PPE (tüm iç+dış ünite işleri için)
+
+  fuelPerJob: number;     // Yakıt/Ulaşım (tüm işler için sabit)
 
   // Yıllık sabit giderler
   marketingAnnual: number;
@@ -64,18 +79,8 @@ export type PlanInputs = {
   depreciationYears: number; // doğrusal amortisman için yıl
 };
 
-export type Scenario = {
-  id: string;
-  name: string;
-  plan: PlanInputs;
-};
-
 export type PlanSettings = {
-  activeScenarioId: string;
-  scenarios: Scenario[];
-  ui?: {
-    compareMode?: boolean;
-  };
+  plan: PlanInputs;
 };
 
 const DB_NAME = "ac-plan-db";

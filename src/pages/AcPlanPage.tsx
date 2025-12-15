@@ -9,18 +9,16 @@ import {
   defaultAppState,
   normalizeAppState,
   normalizePlanInputs,
-  summarize,
 } from "./acplan/calc";
 
-import { ScenarioBar } from "./acplan/components/ScenarioBar";
 import { InputsPanel } from "./acplan/components/InputsPanel";
 import { SeasonalityEditor } from "./acplan/components/SeasonalityEditor";
-import { BigShareEditor, EquipExtraEditor } from "./acplan/components/YearArrayEditors";
+import { EquipExtraEditor } from "./acplan/components/YearArrayEditors";
+import { JobDistributionEditor } from "./acplan/components/JobDistributionEditor";
 import { StartupKitTable } from "./acplan/components/StartupKitTable";
 import { AmortPanel } from "./acplan/components/AmortPanel";
-import { CostTable, PnLTable } from "./acplan/components/Tables";
-import { MultiLineChart, BarChart } from "./acplan/components/Charts";
-import { CompareTable } from "./acplan/components/CompareTable";
+import { CostTable, RevenueTable, PnLTable } from "./acplan/components/Tables";
+import { BarChart } from "./acplan/components/Charts";
 import { MONTHS_TR } from "./acplan/calc";
 
 function downloadJson(filename: string, obj: unknown) {
@@ -58,66 +56,17 @@ export default function AcPlanPage() {
     return () => clearTimeout(t);
   }, [state]);
 
-  const activeScenario = useMemo(() => state.scenarios.find((s) => s.id === state.activeScenarioId) ?? state.scenarios[0], [state]);
-  const activePlan = normalizePlanInputs(activeScenario.plan);
+  const plan = normalizePlanInputs(state.plan);
 
-  function setActiveScenarioId(id: string) {
-    setState((p) => ({ ...p, activeScenarioId: id }));
-  }
-
-  function renameScenario(id: string, name: string) {
-    setState((p) => ({ ...p, scenarios: p.scenarios.map((s) => (s.id === id ? { ...s, name } : s)) }));
-  }
-
-  function updateActivePlan(patch: Partial<PlanInputs>, opts?: { syncYears?: boolean }) {
-    setState((prev) => {
-      const scenarios = prev.scenarios.map((sc) => {
-        if (sc.id !== prev.activeScenarioId) return sc;
-        return { ...sc, plan: normalizePlanInputs({ ...sc.plan, ...patch } as PlanInputs) };
-      });
-
-      if (opts?.syncYears && typeof patch.years === "number") {
-        const years = Math.max(1, Math.floor(patch.years));
-        return {
-          ...prev,
-          scenarios: scenarios.map((sc) => ({ ...sc, plan: normalizePlanInputs({ ...sc.plan, years } as PlanInputs) })),
-        };
-      }
-
-      return { ...prev, scenarios };
-    });
-  }
-
-  function setCompareMode(v: boolean) {
-    setState((p) => ({ ...p, ui: { ...(p.ui ?? {}), compareMode: v } }));
-  }
-
-  function addScenario() {
-    setState((prev) => {
-      const base = normalizePlanInputs(activeScenario.plan);
-      const sc = { id: crypto.randomUUID?.() ?? `${Date.now()}`, name: `Yeni Senaryo ${prev.scenarios.length + 1}`, plan: base };
-      return { ...prev, activeScenarioId: sc.id, scenarios: [...prev.scenarios, sc] };
-    });
-  }
-
-  function duplicateScenario() {
-    setState((prev) => {
-      const cur = prev.scenarios.find((s) => s.id === prev.activeScenarioId) ?? prev.scenarios[0];
-      const sc = { id: crypto.randomUUID?.() ?? `${Date.now()}`, name: `${cur.name} (Kopya)`, plan: normalizePlanInputs(cur.plan) };
-      return { ...prev, activeScenarioId: sc.id, scenarios: [...prev.scenarios, sc] };
-    });
-  }
-
-  function deleteScenario() {
-    setState((prev) => {
-      if (prev.scenarios.length <= 1) return prev;
-      const remaining = prev.scenarios.filter((s) => s.id !== prev.activeScenarioId);
-      return { ...prev, scenarios: remaining, activeScenarioId: remaining[0].id };
-    });
+  function updatePlan(patch: Partial<PlanInputs>) {
+    setState((prev) => ({
+      ...prev,
+      plan: normalizePlanInputs({ ...prev.plan, ...patch } as PlanInputs),
+    }));
   }
 
   function onExport() {
-    downloadJson("ac-plan.json", state);
+    downloadJson("klima-plan.json", state);
     setStatus("JSON dışa aktarıldı.");
     setTimeout(() => setStatus(""), 2000);
   }
@@ -147,92 +96,45 @@ export default function AcPlanPage() {
     setTimeout(() => setStatus(""), 2000);
   }
 
-  // calc all scenarios
-  const bundles = useMemo(() => {
-    return state.scenarios.map((sc) => {
-      const plan = normalizePlanInputs(sc.plan);
-      // equipInvestment source: kit total vs manual (Yıl-1)
-      // zaten calcPlan içinde handle ediliyor; burada sadece plan normalize
-      const res = calcPlan(plan);
-      const amort = computeAmort(plan, res);
-      const sum = summarize(res);
-      return { scenario: sc, plan, res, amort, sum };
-    });
-  }, [state.scenarios]);
-
-  const activeBundle = useMemo(
-    () => bundles.find((b) => b.scenario.id === state.activeScenarioId) ?? bundles[0],
-    [bundles, state.activeScenarioId]
-  );
-
-  const compareMode = Boolean(state.ui?.compareMode);
-
-  // charts data
-  const yearLabels = useMemo(() => {
-    const years = Math.max(...bundles.map((b) => b.plan.years));
-    return Array.from({ length: years }, (_, i) => `Y${i + 1}`);
-  }, [bundles]);
-
-  const yearlyNetSeries = useMemo(() => {
-    const years = yearLabels.length;
-    return bundles.map((b) => ({
-      id: b.scenario.id,
-      name: b.scenario.name,
-      values: Array.from({ length: years }, (_, i) => b.res.pnlRows[i]?.netProfit ?? 0),
-    }));
-  }, [bundles, yearLabels.length]);
-
-  const cumulativeSeries = useMemo(() => {
-    const years = yearLabels.length;
-    return bundles.map((b) => ({
-      id: b.scenario.id,
-      name: b.scenario.name,
-      values: Array.from({ length: years }, (_, i) => b.res.pnlRows[i]?.cumulativeNet ?? 0),
-    }));
-  }, [bundles, yearLabels.length]);
+  // Hesaplama
+  const res = useMemo(() => calcPlan(plan), [plan]);
+  const amort = useMemo(() => computeAmort(plan, res), [plan, res]);
 
   const y1Monthly = useMemo(() => {
-    const rows = activeBundle.res.monthly.filter((r) => r.year === 1);
+    const rows = res.monthly.filter((r) => r.year === 1);
     return { labels: rows.map((r) => MONTHS_TR[r.monthIndex]), values: rows.map((r) => r.net) };
-  }, [activeBundle.res.monthly]);
-
-  const compareRows = useMemo(() => {
-    return bundles.map((b) => ({
-      scenario: b.scenario,
-      totalRevenue: b.sum.totalRevenue,
-      totalExpense: b.sum.totalExpense,
-      totalNet: b.sum.totalNet,
-      y1Net: b.sum.y1Net,
-      yNNet: b.sum.yNNet,
-      breakEven: b.amort.breakEvenLabel,
-      paybackMonths: b.amort.simplePaybackMonths,
-    }));
-  }, [bundles]);
+  }, [res.monthly]);
 
   return (
     <div className="ac-page">
       <header className="hero card-hover">
-        <h1>Klima Temizliği İş Planı Hesaplayıcı (Osmaniye)</h1>
+        <h1>Klima Bakım İş Planı Hesaplayıcı</h1>
         <p className="muted">
-          1) Mevsimsellik, 4) Enflasyon, 5) Senaryo karşılaştırma, 6) Grafikler eklendi. Ayarlar tarayıcıda saklanır.
+          Split, Salon Tipi ve Tavan tipi klimalar için iç ve iç+dış ünite bakım planlaması. Ayarlar tarayıcıda saklanır.
         </p>
       </header>
 
-      <ScenarioBar
-        scenarios={state.scenarios}
-        activeId={state.activeScenarioId}
-        compareMode={compareMode}
-        status={status}
-        onSelect={setActiveScenarioId}
-        onRename={renameScenario}
-        onAdd={addScenario}
-        onDuplicate={duplicateScenario}
-        onDelete={deleteScenario}
-        onToggleCompare={setCompareMode}
-        onExport={onExport}
-        onImportClick={onImportClick}
-        onReset={onReset}
-      />
+      <section className="card card-hover">
+        <div className="scenario-head">
+          <div className="scenario-title">Veri Yönetimi</div>
+          <div className="scenario-actions">
+            <button className="btn ghost" onClick={onExport} title="Planı JSON olarak indir">
+              JSON Dışa Aktar
+            </button>
+            <button className="btn ghost" onClick={onImportClick} title="JSON dosyasından içe al">
+              JSON İçe Aktar
+            </button>
+            <button className="btn" onClick={onReset} title="Varsayılan değerlere dön">
+              Varsayılanlar
+            </button>
+          </div>
+        </div>
+        {status ? (
+          <div className="scenario-rename">
+            <span className="status">{status}</span>
+          </div>
+        ) : null}
+      </section>
 
       <input
         ref={importRef}
@@ -242,79 +144,66 @@ export default function AcPlanPage() {
         onChange={(e) => onImportFile(e.target.files?.[0] ?? null)}
       />
 
-      {compareMode ? (
-        <CompareTable rows={compareRows} activeId={state.activeScenarioId} onSelect={setActiveScenarioId} />
-      ) : null}
-
       <div className="grid-2">
-        <InputsPanel plan={activePlan} onPatch={updateActivePlan} />
+        <InputsPanel plan={plan} onPatch={updatePlan} />
 
         <div className="stack">
           <SeasonalityEditor
-            plan={activePlan}
+            plan={plan}
             onChangeMonth={(i, v) => {
-              const next = Array.from({ length: 12 }, (_, idx) => activePlan.seasonalityMonthly?.[idx] ?? 1);
+              const next = Array.from({ length: 12 }, (_, idx) => plan.seasonalityMonthly?.[idx] ?? 1);
               next[i] = v;
-              updateActivePlan({ seasonalityMonthly: next });
+              updatePlan({ seasonalityMonthly: next });
             }}
-            onSetAll={(arr) => updateActivePlan({ seasonalityMonthly: arr })}
+            onSetAll={(arr) => updatePlan({ seasonalityMonthly: arr })}
           />
 
-          <BigShareEditor
-            plan={activePlan}
-            onChange={(yearIndex0, v) => {
-              const next = Array.from({ length: activePlan.years }, (_, idx) => activePlan.bigShareByYear?.[idx] ?? 0);
-              next[yearIndex0] = v;
-              updateActivePlan({ bigShareByYear: next });
+          <JobDistributionEditor
+            plan={plan}
+            onChange={(yearIndex0, dist) => {
+              const next = Array.from({ length: plan.years }, (_, idx) => plan.jobDistributionByYear?.[idx]);
+              next[yearIndex0] = dist;
+              updatePlan({ jobDistributionByYear: next });
             }}
           />
 
           <EquipExtraEditor
-            plan={activePlan}
+            plan={plan}
             onChange={(yearIndex0, v) => {
-              const next = Array.from({ length: activePlan.years }, (_, idx) => activePlan.equipExtraByYear?.[idx] ?? 0);
+              const next = Array.from({ length: plan.years }, (_, idx) => plan.equipExtraByYear?.[idx] ?? 0);
               next[yearIndex0] = v;
-              updateActivePlan({ equipExtraByYear: next });
+              updatePlan({ equipExtraByYear: next });
             }}
           />
         </div>
       </div>
 
-      <StartupKitTable plan={activePlan} onPatch={updateActivePlan} />
+      <StartupKitTable plan={plan} onPatch={updatePlan} />
 
-      <AmortPanel amort={activeBundle.amort} />
+      <AmortPanel amort={amort} />
 
       <section className="card card-hover">
-        <h2 className="h2">Grafikler</h2>
+        <h2 className="h2">Yıl-1 Aylık Net Kâr Grafiği</h2>
         <div className="chart-grid">
-          <MultiLineChart
-            title="Yıllık Net Kâr"
-            tooltip="Her senaryo için yıllık net kâr."
-            labels={yearLabels}
-            series={yearlyNetSeries}
-          />
-          <MultiLineChart
-            title="Kümülatif Net"
-            tooltip="Her senaryo için kümülatif net (nakit birikimi)."
-            labels={yearLabels}
-            series={cumulativeSeries}
-          />
           <BarChart
-            title="Yıl-1 Aylık Net (Aktif senaryo)"
-            tooltip="Mevsimsellik + tek seferlik giderlerin Ocak’a yazılması etkisini gösterir."
+            title="Yıl-1 Aylık Net"
+            tooltip="Mevsimsellik + tek seferlik giderlerin Ocak'a yazılması etkisini gösterir."
             labels={y1Monthly.labels}
             values={y1Monthly.values}
           />
         </div>
       </section>
 
-      <div className="grid-2">
-        <CostTable rows={activeBundle.res.costRows} />
-        <PnLTable rows={activeBundle.res.pnlRows} />
-      </div>
+      <CostTable rows={res.costRows} />
+
+      <RevenueTable rows={res.pnlRows} />
+
+      <PnLTable rows={res.pnlRows} />
 
       <footer className="footer">
-        <div className="muted">Not: Bu hesaplayıcı nakit akış mantığıyla tahmini projeksiyon üretir; resmi vergi/ruhsat yükümlülüklerini kapsamaz.</div>
+        <div className="muted">
+          Not: Bu hesaplayıcı nakit akış mantığıyla tahmini projeksiyon üretir; resmi vergi/ruhsat yükümlülüklerini kapsamaz.
+        </div>
       </footer>
     </div>
   );

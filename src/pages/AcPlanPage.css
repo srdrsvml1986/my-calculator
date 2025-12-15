@@ -13,8 +13,14 @@
 .ac-page{
   max-width: 1400px;
   margin: 0 auto;
-  padding: 28px 20px 40px;
+  padding: 20px 16px 40px;
   color: var(--text);
+}
+
+@media (min-width: 768px) {
+  .ac-page{
+    padding: 28px 20px 40px;
+  }
 }
 
 .hero{
@@ -27,21 +33,33 @@
 }
 .hero h1{
   margin:0;
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 800;
   background: linear-gradient(135deg, var(--brand1), var(--brand2));
   -webkit-background-clip:text;
   background-clip:text;
   color: transparent;
 }
+
+@media (min-width: 768px) {
+  .hero h1{
+    font-size: 30px;
+  }
+}
 .muted{ color: var(--muted); line-height: 1.55; }
 
 .card{
   background: var(--card);
   border-radius: 18px;
-  padding: 18px 18px;
+  padding: 14px 14px;
   box-shadow: 0 10px 40px rgba(0,0,0,.10);
   margin: 16px 0;
+}
+
+@media (min-width: 768px) {
+  .card{
+    padding: 18px 18px;
+  }
 }
 
 .card-hover{ transition: all .25s ease; }
@@ -82,6 +100,14 @@
   background:#fff;
   color:#0f172a;
   font-weight: 600;
+  width: 100%;
+  max-width: 200px;
+}
+
+@media (max-width: 480px) {
+  .field input, .scenario-rename input, .season-item input, .year-item input{
+    max-width: 100%;
+  }
 }
 .field input:focus,
 .scenario-rename input:focus,
@@ -127,7 +153,22 @@
 
 /* Scenario Bar */
 .scenario-head{
-  display:flex; align-items:flex-start; justify-content:space-between; gap: 14px; flex-wrap: wrap;
+  display:flex; 
+  align-items:flex-start; 
+  justify-content:space-between; 
+  gap: 14px; 
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .scenario-head{
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .scenario-actions{
+    width: 100%;
+    justify-content: flex-start;
+  }
 }
 .scenario-title{ font-size: 16px; font-weight: 900; color:#334155; display:flex; align-items:center; gap: 10px; }
 .scenario-actions{ display:flex; align-items:center; gap: 10px; flex-wrap: wrap; }
@@ -177,6 +218,15 @@
   cursor:pointer;
   background: linear-gradient(135deg, var(--brand1), var(--brand2));
   color:#fff;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .btn{
+    padding: 8px 12px;
+    font-size: 13px;
+  }
 }
 .btn.ghost{
   background:#fff;
@@ -236,12 +286,25 @@
 
 /* Tables */
 .table-wrap{
-  overflow:auto;
+  overflow-x:auto;
+  overflow-y: visible;
   border-radius: 16px;
   border: 2px solid var(--border);
   background:#fff;
+  -webkit-overflow-scrolling: touch;
 }
-table{ width:100%; border-collapse: collapse; min-width: 980px; }
+
+table{ 
+  width:100%; 
+  border-collapse: collapse; 
+  min-width: 800px; 
+}
+
+@media (max-width: 768px) {
+  table{
+    font-size: 13px;
+  }
+}
 th{
   position: sticky;
   top: 0;

@@ -1,5 +1,5 @@
 // src/pages/acplan/calc.ts
-import type { PlanInputs, PlanSettings, Scenario, StartupItem } from "../../lib/localDb";
+import type { PlanInputs, PlanSettings, StartupItem, JobTypeDistribution } from "../../lib/localDb";
 
 export const MONTHS_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 
@@ -7,8 +7,12 @@ export type MonthlyRow = {
   year: number;
   monthIndex: number; // 0..11
   jobsTotal: number;
-  normalJobs: number;
-  bigJobs: number;
+  splitInner: number;
+  splitInnerOuter: number;
+  salonInner: number;
+  salonInnerOuter: number;
+  ceilingInner: number;
+  ceilingInnerOuter: number;
   revenue: number;
   expense: number;
   net: number;
@@ -34,10 +38,18 @@ export type CostRow = {
 export type PnLRow = {
   year: number;
   avgMonthlyJobs: number;
-  normalJobs: number;
-  bigJobs: number;
-  normalRevenue: number;
-  bigRevenue: number;
+  splitInner: number;
+  splitInnerOuter: number;
+  salonInner: number;
+  salonInnerOuter: number;
+  ceilingInner: number;
+  ceilingInnerOuter: number;
+  splitInnerRevenue: number;
+  splitInnerOuterRevenue: number;
+  salonInnerRevenue: number;
+  salonInnerOuterRevenue: number;
+  ceilingInnerRevenue: number;
+  ceilingInnerOuterRevenue: number;
   totalRevenue: number;
   totalExpense: number;
   netProfit: number;
@@ -116,8 +128,21 @@ export function normalizeSeasonality(arr: number[]) {
   return { raw, norm };
 }
 
+export function defaultJobDistribution(): JobTypeDistribution {
+  return {
+    splitInner: 0.40,        // %40 Split İç
+    splitInnerOuter: 0.20,   // %20 Split İç+Dış
+    salonInner: 0.15,        // %15 Salon İç
+    salonInnerOuter: 0.10,   // %10 Salon İç+Dış
+    ceilingInner: 0.10,      // %10 Tavan İç
+    ceilingInnerOuter: 0.05, // %5 Tavan İç+Dış
+  };
+}
+
 export function defaultPlanInputs(): PlanInputs {
   const years = 10;
+  const defaultDist = defaultJobDistribution();
+  
   return {
     years,
 
@@ -130,17 +155,26 @@ export function defaultPlanInputs(): PlanInputs {
     variableCostGrowthPctAnnual: 25,
     fixedCostGrowthPctAnnual: 20,
 
-    priceNormal: 1000,
-    priceBig: 2000,
+    jobDistributionByYear: Array.from({ length: years }, () => ({ ...defaultDist })),
 
-    bigShareByYear: [0, 0, 0.1, 0.1, 0.15, 0.15, 0.2, 0.2, 0.25, 0.25],
+    // Fiyatlar
+    priceSplitInner: 800,
+    priceSplitInnerOuter: 1200,
+    priceSalonInner: 1500,
+    priceSalonInnerOuter: 2200,
+    priceCeilingInner: 1800,
+    priceCeilingInnerOuter: 2500,
 
-    chemNormal: 120,
-    chemBig: 200,
-    ppeNormal: 20,
-    ppeBig: 20,
-    fuelNormal: 100,
-    fuelBig: 150,
+    // Kimyasal maliyetler - sadece iç/dış ayrımı
+    chemInner: 100,
+    chemInnerOuter: 180,
+
+    // PPE maliyetleri - sadece iç/dış ayrımı
+    ppeInner: 15,
+    ppeInnerOuter: 25,
+
+    // Yakıt maliyeti - tüm işler için sabit
+    fuelPerJob: 80,
 
     marketingAnnual: 2400,
     commAnnual: 1800,
@@ -160,9 +194,25 @@ export function defaultPlanInputs(): PlanInputs {
   };
 }
 
+function normalizeJobDistribution(dist: JobTypeDistribution | undefined): JobTypeDistribution {
+  const d = dist || defaultJobDistribution();
+  return {
+    splitInner: clamp(d.splitInner ?? 0, 0, 1),
+    splitInnerOuter: clamp(d.splitInnerOuter ?? 0, 0, 1),
+    salonInner: clamp(d.salonInner ?? 0, 0, 1),
+    salonInnerOuter: clamp(d.salonInnerOuter ?? 0, 0, 1),
+    ceilingInner: clamp(d.ceilingInner ?? 0, 0, 1),
+    ceilingInnerOuter: clamp(d.ceilingInnerOuter ?? 0, 0, 1),
+  };
+}
+
 export function normalizePlanInputs(p: PlanInputs): PlanInputs {
   const years = clamp(Math.floor(p.years || 10), 1, 30);
-  const bigShareByYear = Array.from({ length: years }, (_, i) => clamp(p.bigShareByYear?.[i] ?? 0, 0, 1));
+  
+  const jobDistributionByYear = Array.from({ length: years }, (_, i) => 
+    normalizeJobDistribution(p.jobDistributionByYear?.[i])
+  );
+  
   const equipExtraByYear = Array.from({ length: years }, (_, i) => Math.max(0, p.equipExtraByYear?.[i] ?? 0));
 
   const seasonalityMonthly = Array.from({ length: 12 }, (_, i) => {
@@ -185,18 +235,27 @@ export function normalizePlanInputs(p: PlanInputs): PlanInputs {
     variableCostGrowthPctAnnual: Math.max(0, p.variableCostGrowthPctAnnual ?? 0),
     fixedCostGrowthPctAnnual: Math.max(0, p.fixedCostGrowthPctAnnual ?? 0),
 
-    priceNormal: Math.max(0, p.priceNormal ?? 0),
-    priceBig: Math.max(0, p.priceBig ?? 0),
-
-    bigShareByYear,
+    jobDistributionByYear,
     equipExtraByYear,
 
-    chemNormal: Math.max(0, p.chemNormal ?? 0),
-    chemBig: Math.max(0, p.chemBig ?? 0),
-    ppeNormal: Math.max(0, p.ppeNormal ?? 0),
-    ppeBig: Math.max(0, p.ppeBig ?? 0),
-    fuelNormal: Math.max(0, p.fuelNormal ?? 0),
-    fuelBig: Math.max(0, p.fuelBig ?? 0),
+    // Fiyatlar
+    priceSplitInner: Math.max(0, p.priceSplitInner ?? 0),
+    priceSplitInnerOuter: Math.max(0, p.priceSplitInnerOuter ?? 0),
+    priceSalonInner: Math.max(0, p.priceSalonInner ?? 0),
+    priceSalonInnerOuter: Math.max(0, p.priceSalonInnerOuter ?? 0),
+    priceCeilingInner: Math.max(0, p.priceCeilingInner ?? 0),
+    priceCeilingInnerOuter: Math.max(0, p.priceCeilingInnerOuter ?? 0),
+
+    // Kimyasal
+    chemInner: Math.max(0, p.chemInner ?? 0),
+    chemInnerOuter: Math.max(0, p.chemInnerOuter ?? 0),
+
+    // PPE
+    ppeInner: Math.max(0, p.ppeInner ?? 0),
+    ppeInnerOuter: Math.max(0, p.ppeInnerOuter ?? 0),
+
+    // Yakıt
+    fuelPerJob: Math.max(0, p.fuelPerJob ?? 0),
 
     marketingAnnual: Math.max(0, p.marketingAnnual ?? 0),
     commAnnual: Math.max(0, p.commAnnual ?? 0),
@@ -246,21 +305,28 @@ export function calcPlan(plan: PlanInputs): CalcResult {
     const yi = y - 1;
 
     const baseMonthlyJobs = p.startMonthlyJobs + yi * p.yearlyMonthlyIncrement;
-    const bigShare = clamp(p.bigShareByYear?.[yi] ?? 0, 0, 1);
+    const dist = p.jobDistributionByYear[yi] || defaultJobDistribution();
 
     const priceFactor = powYearFactor(p.priceGrowthPctAnnual, yi);
     const varFactor = powYearFactor(p.variableCostGrowthPctAnnual, yi);
     const fixedFactor = powYearFactor(p.fixedCostGrowthPctAnnual, yi);
 
-    const priceNormal = p.priceNormal * priceFactor;
-    const priceBig = p.priceBig * priceFactor;
+    // Fiyatlar (enflasyonla artmış)
+    const prices = {
+      splitInner: p.priceSplitInner * priceFactor,
+      splitInnerOuter: p.priceSplitInnerOuter * priceFactor,
+      salonInner: p.priceSalonInner * priceFactor,
+      salonInnerOuter: p.priceSalonInnerOuter * priceFactor,
+      ceilingInner: p.priceCeilingInner * priceFactor,
+      ceilingInnerOuter: p.priceCeilingInnerOuter * priceFactor,
+    };
 
-    const chemNormal = p.chemNormal * varFactor;
-    const chemBig = p.chemBig * varFactor;
-    const ppeNormal = p.ppeNormal * varFactor;
-    const ppeBig = p.ppeBig * varFactor;
-    const fuelNormal = p.fuelNormal * varFactor;
-    const fuelBig = p.fuelBig * varFactor;
+    // Maliyetler
+    const chemInner = p.chemInner * varFactor;
+    const chemInnerOuter = p.chemInnerOuter * varFactor;
+    const ppeInner = p.ppeInner * varFactor;
+    const ppeInnerOuter = p.ppeInnerOuter * varFactor;
+    const fuelPerJob = p.fuelPerJob * varFactor;
 
     const marketing = p.marketingAnnual * fixedFactor;
     const comm = p.commAnnual * fixedFactor;
@@ -274,32 +340,65 @@ export function calcPlan(plan: PlanInputs): CalcResult {
 
     const fixedMonthly = (marketing + comm + insurance + other + equipMaintenance) / 12;
 
-    // yıl toplayıcıları
+    // Yıl toplayıcıları
     let yChem = 0;
     let yPpe = 0;
     let yFuel = 0;
-    let yNormalJobs = 0;
-    let yBigJobs = 0;
-    let yNormalRev = 0;
-    let yBigRev = 0;
+    let yTotalRev = 0;
+    
+    const yJobs = {
+      splitInner: 0,
+      splitInnerOuter: 0,
+      salonInner: 0,
+      salonInnerOuter: 0,
+      ceilingInner: 0,
+      ceilingInnerOuter: 0,
+    };
+    
+    const yRevenues = {
+      splitInner: 0,
+      splitInnerOuter: 0,
+      salonInner: 0,
+      salonInnerOuter: 0,
+      ceilingInner: 0,
+      ceilingInnerOuter: 0,
+    };
 
     for (let m = 0; m < 12; m++) {
       const monthJobs = baseMonthlyJobs * seasonalityNorm[m];
-      const bigJobs = monthJobs * bigShare;
-      const normalJobs = Math.max(0, monthJobs - bigJobs);
+      
+      // İş dağılımı
+      const jobs = {
+        splitInner: monthJobs * dist.splitInner,
+        splitInnerOuter: monthJobs * dist.splitInnerOuter,
+        salonInner: monthJobs * dist.salonInner,
+        salonInnerOuter: monthJobs * dist.salonInnerOuter,
+        ceilingInner: monthJobs * dist.ceilingInner,
+        ceilingInnerOuter: monthJobs * dist.ceilingInnerOuter,
+      };
 
-      const normalRevenue = normalJobs * priceNormal;
-      const bigRevenue = bigJobs * priceBig;
-      const revenue = normalRevenue + bigRevenue;
+      // Gelir hesaplama
+      const revenue =
+        jobs.splitInner * prices.splitInner +
+        jobs.splitInnerOuter * prices.splitInnerOuter +
+        jobs.salonInner * prices.salonInner +
+        jobs.salonInnerOuter * prices.salonInnerOuter +
+        jobs.ceilingInner * prices.ceilingInner +
+        jobs.ceilingInnerOuter * prices.ceilingInnerOuter;
 
-      const chem = normalJobs * chemNormal + bigJobs * chemBig;
-      const ppe = normalJobs * ppeNormal + bigJobs * ppeBig;
-      const fuel = normalJobs * fuelNormal + bigJobs * fuelBig;
+      // Değişken gider hesaplama
+      const innerJobs = jobs.splitInner + jobs.salonInner + jobs.ceilingInner;
+      const innerOuterJobs = jobs.splitInnerOuter + jobs.salonInnerOuter + jobs.ceilingInnerOuter;
+      const totalJobs = innerJobs + innerOuterJobs;
 
-      // tek seferlik giderleri yılın ilk ayına yaz (muhafazakâr varsayım)
+      const chemCost = innerJobs * chemInner + innerOuterJobs * chemInnerOuter;
+      const ppeCost = innerJobs * ppeInner + innerOuterJobs * ppeInnerOuter;
+      const fuelCost = totalJobs * fuelPerJob;
+
+      // Tek seferlik giderleri yılın ilk ayına yaz
       const oneOff = m === 0 ? equipExtra + (y === 1 ? equipInvestment + training : 0) : 0;
 
-      const expense = chem + ppe + fuel + fixedMonthly + oneOff;
+      const expense = chemCost + ppeCost + fuelCost + fixedMonthly + oneOff;
       const net = revenue - expense;
 
       cumulative += net;
@@ -308,30 +407,42 @@ export function calcPlan(plan: PlanInputs): CalcResult {
         year: y,
         monthIndex: m,
         jobsTotal: monthJobs,
-        normalJobs,
-        bigJobs,
+        splitInner: jobs.splitInner,
+        splitInnerOuter: jobs.splitInnerOuter,
+        salonInner: jobs.salonInner,
+        salonInnerOuter: jobs.salonInnerOuter,
+        ceilingInner: jobs.ceilingInner,
+        ceilingInnerOuter: jobs.ceilingInnerOuter,
         revenue,
         expense,
         net,
         cumulative,
       });
 
-      yChem += chem;
-      yPpe += ppe;
-      yFuel += fuel;
-      yNormalJobs += normalJobs;
-      yBigJobs += bigJobs;
-      yNormalRev += normalRevenue;
-      yBigRev += bigRevenue;
+      yChem += chemCost;
+      yPpe += ppeCost;
+      yFuel += fuelCost;
+      yTotalRev += revenue;
+      yJobs.splitInner += jobs.splitInner;
+      yJobs.splitInnerOuter += jobs.splitInnerOuter;
+      yJobs.salonInner += jobs.salonInner;
+      yJobs.salonInnerOuter += jobs.salonInnerOuter;
+      yJobs.ceilingInner += jobs.ceilingInner;
+      yJobs.ceilingInnerOuter += jobs.ceilingInnerOuter;
+      
+      // Gelir detaylarını topla
+      yRevenues.splitInner += jobs.splitInner * prices.splitInner;
+      yRevenues.splitInnerOuter += jobs.splitInnerOuter * prices.splitInnerOuter;
+      yRevenues.salonInner += jobs.salonInner * prices.salonInner;
+      yRevenues.salonInnerOuter += jobs.salonInnerOuter * prices.salonInnerOuter;
+      yRevenues.ceilingInner += jobs.ceilingInner * prices.ceilingInner;
+      yRevenues.ceilingInnerOuter += jobs.ceilingInnerOuter * prices.ceilingInnerOuter;
     }
 
-    const totalRevenue = yNormalRev + yBigRev;
-
-    // yıl giderini bileşenlerden kur (aylık toplamla birebir tutar)
     const totalExpense =
       yChem + yPpe + yFuel + marketing + comm + insurance + other + equipMaintenance + equipExtra + equipInvestment + training;
 
-    const netProfit = totalRevenue - totalExpense;
+    const netProfit = yTotalRev - totalExpense;
 
     costRows.push({
       year: y,
@@ -351,12 +462,20 @@ export function calcPlan(plan: PlanInputs): CalcResult {
 
     pnlRows.push({
       year: y,
-      avgMonthlyJobs: (yNormalJobs + yBigJobs) / 12,
-      normalJobs: yNormalJobs,
-      bigJobs: yBigJobs,
-      normalRevenue: yNormalRev,
-      bigRevenue: yBigRev,
-      totalRevenue,
+      avgMonthlyJobs: (yJobs.splitInner + yJobs.splitInnerOuter + yJobs.salonInner + yJobs.salonInnerOuter + yJobs.ceilingInner + yJobs.ceilingInnerOuter) / 12,
+      splitInner: yJobs.splitInner,
+      splitInnerOuter: yJobs.splitInnerOuter,
+      salonInner: yJobs.salonInner,
+      salonInnerOuter: yJobs.salonInnerOuter,
+      ceilingInner: yJobs.ceilingInner,
+      ceilingInnerOuter: yJobs.ceilingInnerOuter,
+      splitInnerRevenue: yRevenues.splitInner,
+      splitInnerOuterRevenue: yRevenues.splitInnerOuter,
+      salonInnerRevenue: yRevenues.salonInner,
+      salonInnerOuterRevenue: yRevenues.salonInnerOuter,
+      ceilingInnerRevenue: yRevenues.ceilingInner,
+      ceilingInnerOuterRevenue: yRevenues.ceilingInnerOuter,
+      totalRevenue: yTotalRev,
       totalExpense,
       netProfit,
       cumulativeNet: cumulative,
@@ -387,9 +506,16 @@ export function computeAmort(plan: PlanInputs, res: CalcResult): Amort {
   const monthlyOperatingProfit = operatingProfitY1 / 12;
   const simplePaybackMonths = monthlyOperatingProfit > 0 ? initialOutlay / monthlyOperatingProfit : null;
 
-  const jobs = Math.max(1, (y1?.normalJobs ?? 0) + (y1?.bigJobs ?? 0));
-  const avgPrice = (y1?.totalRevenue ?? 0) / jobs;
-  const avgVar = ((y1Cost?.chem ?? 0) + (y1Cost?.ppe ?? 0) + (y1Cost?.fuel ?? 0)) / jobs;
+  const totalJobs = Math.max(1, 
+    (y1?.splitInner ?? 0) + 
+    (y1?.splitInnerOuter ?? 0) + 
+    (y1?.salonInner ?? 0) + 
+    (y1?.salonInnerOuter ?? 0) + 
+    (y1?.ceilingInner ?? 0) + 
+    (y1?.ceilingInnerOuter ?? 0)
+  );
+  const avgPrice = (y1?.totalRevenue ?? 0) / totalJobs;
+  const avgVar = ((y1Cost?.chem ?? 0) + (y1Cost?.ppe ?? 0) + (y1Cost?.fuel ?? 0)) / totalJobs;
   const contributionPerJob = avgPrice - avgVar;
   const jobsToPayback = contributionPerJob > 0 ? initialOutlay / contributionPerJob : null;
 
@@ -418,49 +544,31 @@ export function summarize(res: CalcResult): Summary {
   return { totalRevenue, totalExpense, totalNet, y1Net, yNNet };
 }
 
-export function makeScenario(name: string, base: PlanInputs, tweaks?: Partial<PlanInputs>): Scenario {
-  return { id: uid(), name, plan: normalizePlanInputs({ ...base, ...(tweaks ?? {}) } as PlanInputs) };
-}
-
 export function defaultAppState(): PlanSettings {
-  const base = defaultPlanInputs();
-  const b = makeScenario("Senaryo B — Sınırlı portföyle yavaş büyüme (Baz)", base);
-  const a = makeScenario("Senaryo A — Daha hızlı büyüme", base, {
-    startMonthlyJobs: Math.max(0, base.startMonthlyJobs + 3),
-    yearlyMonthlyIncrement: Math.max(0, base.yearlyMonthlyIncrement + 1),
-  });
-  const c = makeScenario("Senaryo C — Daha muhafazakâr", base, {
-    startMonthlyJobs: Math.max(0, base.startMonthlyJobs - 2),
-    yearlyMonthlyIncrement: Math.max(0, base.yearlyMonthlyIncrement - 1),
-  });
-
-  return { activeScenarioId: b.id, scenarios: [a, b, c], ui: { compareMode: true } };
+  return {
+    plan: defaultPlanInputs(),
+  };
 }
 
 export function normalizeAppState(raw: unknown): PlanSettings {
   const base = defaultAppState();
   const maybe = raw as Partial<PlanSettings> | null;
 
-  if (maybe && Array.isArray(maybe.scenarios)) {
-    const scenarios: Scenario[] = maybe.scenarios.map((s) => ({
-      id: String((s as Scenario).id ?? uid()),
-      name: String((s as Scenario).name ?? "Senaryo"),
-      plan: normalizePlanInputs((s as Scenario).plan ?? defaultPlanInputs()),
-    }));
-    const active = String(maybe.activeScenarioId ?? scenarios[0]?.id ?? base.activeScenarioId);
+  if (maybe && maybe.plan) {
     return {
-      activeScenarioId: scenarios.some((x) => x.id === active) ? active : scenarios[0]?.id ?? base.activeScenarioId,
-      scenarios: scenarios.length ? scenarios : base.scenarios,
-      ui: { compareMode: Boolean(maybe.ui?.compareMode ?? base.ui?.compareMode) },
+      plan: normalizePlanInputs(maybe.plan),
     };
   }
 
-  // eski tek-plan migrate (isteğe bağlı)
-  const old = raw as Partial<PlanInputs> | null;
-  if (old && typeof old === "object" && "years" in old) {
-    const p = normalizePlanInputs({ ...defaultPlanInputs(), ...old } as PlanInputs);
-    const b = makeScenario("Senaryo B — Sınırlı portföyle yavaş büyüme (Baz)", p);
-    return { activeScenarioId: b.id, scenarios: [b], ui: { compareMode: false } };
+  // Eski senaryo tabanlı yapıyı migrate et
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const old = raw as any;
+  if (old && old.scenarios && Array.isArray(old.scenarios) && old.scenarios.length > 0) {
+    // İlk senaryonun planını al
+    const firstScenario = old.scenarios[0];
+    return {
+      plan: normalizePlanInputs(firstScenario.plan ?? defaultPlanInputs()),
+    };
   }
 
   return base;

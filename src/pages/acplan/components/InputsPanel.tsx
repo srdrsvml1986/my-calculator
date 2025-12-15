@@ -38,11 +38,9 @@ function Field(props: {
 
 export function InputsPanel(props: {
   plan: PlanInputs;
-  onPatch: (patch: Partial<PlanInputs>, opts?: { syncYears?: boolean }) => void;
+  onPatch: (patch: Partial<PlanInputs>) => void;
 }) {
   const { plan, onPatch } = props;
-
-  const normalPriceWarn = plan.priceNormal > 1000 ? "Uyarı: Normal klima fiyatı 1000 TL üstü." : null;
 
   return (
     <section className="card card-hover">
@@ -52,13 +50,13 @@ export function InputsPanel(props: {
 
       <Field
         label="Yıl sayısı"
-        tip="Projeksiyon süresi. Senaryo karşılaştırmada hepsini aynı yıl sayısına çekmek için 'Tüm senaryolara uygula' mantığı kullanılır."
+        tip="Projeksiyon süresi (1-30 yıl)."
         value={plan.years}
         step={1}
         min={1}
         max={30}
         suffix="yıl"
-        onChange={(v) => onPatch({ years: Math.max(1, Math.floor(v)) }, { syncYears: true })}
+        onChange={(v) => onPatch({ years: Math.max(1, Math.floor(v)) })}
       />
 
       <div className="grid-2">
@@ -73,7 +71,7 @@ export function InputsPanel(props: {
         />
         <Field
           label="Her yıl aylık artış"
-          tip="Senaryo B için +2 olarak istemiştin. Her yıl aylık iş adedine eklenecek artış."
+          tip="Her yıl aylık iş adedine eklenecek artış."
           value={plan.yearlyMonthlyIncrement}
           step={1}
           min={0}
@@ -114,91 +112,126 @@ export function InputsPanel(props: {
         />
       </div>
 
-      <div className="section-title">Fiyatlar</div>
-
+      <div className="section-title">Fiyatlar - Split Klima</div>
       <div className="grid-2">
         <Field
-          label="Normal klima fiyatı"
-          tip="Osmaniye için max 1000 TL istemiştin."
-          value={plan.priceNormal}
+          label="Split İç Ünite"
+          tip="Split klima iç ünite bakım fiyatı"
+          value={plan.priceSplitInner}
           step={50}
           min={0}
           suffix="TL"
-          warn={normalPriceWarn}
-          onChange={(v) => onPatch({ priceNormal: Math.max(0, v) })}
+          onChange={(v) => onPatch({ priceSplitInner: Math.max(0, v) })}
         />
         <Field
-          label="Büyük klima fiyatı"
-          tip="Salon tipi/kaset/fan-coil gibi büyük işler."
-          value={plan.priceBig}
+          label="Split İç+Dış Ünite"
+          tip="Split klima iç ve dış ünite bakım fiyatı"
+          value={plan.priceSplitInnerOuter}
           step={50}
           min={0}
           suffix="TL"
-          onChange={(v) => onPatch({ priceBig: Math.max(0, v) })}
+          onChange={(v) => onPatch({ priceSplitInnerOuter: Math.max(0, v) })}
         />
       </div>
 
-      <div className="section-title">İş başı değişken giderler</div>
-
-      <div className="grid-3">
+      <div className="section-title">Fiyatlar - Salon Tipi Klima</div>
+      <div className="grid-2">
         <Field
-          label="Kimyasal (Normal)"
-          tip="Normal iş başına kimyasal+sarf."
-          value={plan.chemNormal}
+          label="Salon Tipi İç Ünite"
+          tip="Salon tipi klima iç ünite bakım fiyatı"
+          value={plan.priceSalonInner}
+          step={50}
+          min={0}
+          suffix="TL"
+          onChange={(v) => onPatch({ priceSalonInner: Math.max(0, v) })}
+        />
+        <Field
+          label="Salon Tipi İç+Dış Ünite"
+          tip="Salon tipi klima iç ve dış ünite bakım fiyatı"
+          value={plan.priceSalonInnerOuter}
+          step={50}
+          min={0}
+          suffix="TL"
+          onChange={(v) => onPatch({ priceSalonInnerOuter: Math.max(0, v) })}
+        />
+      </div>
+
+      <div className="section-title">Fiyatlar - Tavan Tipi Klima</div>
+      <div className="grid-2">
+        <Field
+          label="Tavan İç Ünite"
+          tip="Tavan tipi klima iç ünite bakım fiyatı"
+          value={plan.priceCeilingInner}
+          step={50}
+          min={0}
+          suffix="TL"
+          onChange={(v) => onPatch({ priceCeilingInner: Math.max(0, v) })}
+        />
+        <Field
+          label="Tavan İç+Dış Ünite"
+          tip="Tavan tipi klima iç ve dış ünite bakım fiyatı"
+          value={plan.priceCeilingInnerOuter}
+          step={50}
+          min={0}
+          suffix="TL"
+          onChange={(v) => onPatch({ priceCeilingInnerOuter: Math.max(0, v) })}
+        />
+      </div>
+
+      <div className="section-title">Kimyasal Maliyetler</div>
+      <div className="grid-2">
+        <Field
+          label="İç Ünite"
+          tip="Tüm iç ünite işleri için kimyasal maliyet (Split/Salon/Tavan)"
+          value={plan.chemInner}
           step={10}
           min={0}
           suffix="TL/iş"
-          onChange={(v) => onPatch({ chemNormal: Math.max(0, v) })}
+          onChange={(v) => onPatch({ chemInner: Math.max(0, v) })}
         />
         <Field
-          label="PPE (Normal)"
-          tip="PPE = Kişisel Koruyucu Ekipman (eldiven/maske/gözlük)."
-          value={plan.ppeNormal}
+          label="İç+Dış Ünite"
+          tip="Tüm iç+dış ünite işleri için kimyasal maliyet (Split/Salon/Tavan)"
+          value={plan.chemInnerOuter}
+          step={10}
+          min={0}
+          suffix="TL/iş"
+          onChange={(v) => onPatch({ chemInnerOuter: Math.max(0, v) })}
+        />
+      </div>
+
+      <div className="section-title">PPE Maliyetleri</div>
+      <div className="grid-2">
+        <Field
+          label="İç Ünite"
+          tip="Tüm iç ünite işleri için PPE (Kişisel Koruyucu Ekipman) maliyet"
+          value={plan.ppeInner}
           step={5}
           min={0}
           suffix="TL/iş"
-          onChange={(v) => onPatch({ ppeNormal: Math.max(0, v) })}
+          onChange={(v) => onPatch({ ppeInner: Math.max(0, v) })}
         />
         <Field
-          label="Yakıt (Normal)"
-          tip="Normal iş başı yakıt/ulaşım maliyeti."
-          value={plan.fuelNormal}
-          step={10}
-          min={0}
-          suffix="TL/iş"
-          onChange={(v) => onPatch({ fuelNormal: Math.max(0, v) })}
-        />
-      </div>
-
-      <div className="grid-3">
-        <Field
-          label="Kimyasal (Büyük)"
-          tip="Büyük iş başı kimyasal+sarf."
-          value={plan.chemBig}
-          step={10}
-          min={0}
-          suffix="TL/iş"
-          onChange={(v) => onPatch({ chemBig: Math.max(0, v) })}
-        />
-        <Field
-          label="PPE (Büyük)"
-          tip="Büyük iş başı PPE."
-          value={plan.ppeBig}
+          label="İç+Dış Ünite"
+          tip="Tüm iç+dış ünite işleri için PPE maliyet"
+          value={plan.ppeInnerOuter}
           step={5}
           min={0}
           suffix="TL/iş"
-          onChange={(v) => onPatch({ ppeBig: Math.max(0, v) })}
-        />
-        <Field
-          label="Yakıt (Büyük)"
-          tip="Büyük iş başı yakıt/ulaşım maliyeti."
-          value={plan.fuelBig}
-          step={10}
-          min={0}
-          suffix="TL/iş"
-          onChange={(v) => onPatch({ fuelBig: Math.max(0, v) })}
+          onChange={(v) => onPatch({ ppeInnerOuter: Math.max(0, v) })}
         />
       </div>
+
+      <div className="section-title">Yakıt Maliyetleri</div>
+      <Field
+        label="İş Başı Yakıt/Ulaşım"
+        tip="Tüm işler için sabit yakıt/ulaşım maliyeti (iş türüne göre değişmez)"
+        value={plan.fuelPerJob}
+        step={10}
+        min={0}
+        suffix="TL/iş"
+        onChange={(v) => onPatch({ fuelPerJob: Math.max(0, v) })}
+      />
 
       <div className="section-title">Yıllık sabit giderler</div>
 
@@ -285,7 +318,7 @@ export function InputsPanel(props: {
 
         <Field
           label="Doğrusal amortisman süresi"
-          tip="Tablo kaldırıldı. Sadece KPI olarak yıllık amortisman değerini gösterir."
+          tip="Yıllık amortisman değerini gösterir."
           value={plan.depreciationYears}
           step={1}
           min={1}
